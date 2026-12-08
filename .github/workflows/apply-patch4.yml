@@ -1,0 +1,32 @@
+name: apply-patch4
+on:
+  push:
+    paths: [".github/workflows/apply-patch4.yml"]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          set +e
+          {
+            echo "before: $(wc -c < index.html) $(file index.html)"
+            cat .patch/a.txt .patch/b.txt | tr -d '\n\r ' > /tmp/b64
+            echo "b64: $(wc -c < /tmp/b64)"
+            base64 -d /tmp/b64 | gunzip > /tmp/p.diff
+            echo "diff: $(wc -c < /tmp/p.diff)"
+            head -4 /tmp/p.diff | cat -A | head -8
+            git apply -v /tmp/p.diff
+            echo "apply rc=$?"
+            echo "after: $(wc -c < index.html)"
+            echo "sha: $(sha256sum index.html | cut -d' ' -f1)"
+          } > debug.txt 2>&1
+          git config user.name 12aron
+          git config user.email 126884118+12aron@users.noreply.github.com
+          if [ "$(sha256sum index.html | cut -d' ' -f1)" = "0cc660e94ba8837b4c4e1e8c93d5b719c46f422173e64884d877567286a23cab" ]; then git add index.html; echo MATCHED >> debug.txt; fi
+          git add debug.txt
+          git commit -m "ci: apply patch4 + log"
+          git push
