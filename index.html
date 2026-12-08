@@ -91,23 +91,40 @@
              drop-shadow(0 3px 0 rgba(140,32,90,.8))
              drop-shadow(0 8px 16px rgba(255,60,160,.45))}
 
-  /* 祝福语：逐行立体浮雕 */
+  /* 祝福语：逐行立体浮雕（8 层挤出 + 顶面高光 + 落影 + 粉光） */
   .lines{margin-top:26px;transform:perspective(1100px) rotateY(-6deg);
-         transform-origin:0% 50%}
-  .lines p{margin:0 0 8px;font-family:"Noto Serif SC","Songti SC","KaiTi",serif;
-      font-weight:300;font-size:29px;line-height:1.55;letter-spacing:2px;
-      color:#fffafd;
+         transform-origin:0% 50%;
+         filter:drop-shadow(0 16px 30px rgba(0,0,0,.55))}
+  .lines p{margin:0 0 9px;font-family:"Noto Serif SC","Songti SC","KaiTi",serif;
+      font-weight:400;font-size:31px;line-height:1.55;letter-spacing:2px;
+      background-image:linear-gradient(174deg,#ffffff 0%,#fffafd 46%,
+                       #ffe3f3 80%,#ffcfe8 100%);
+      -webkit-background-clip:text;background-clip:text;
+      -webkit-text-fill-color:transparent;color:transparent;
       text-shadow:
-        0 1px 0 #ab4d83, 0 2px 0 #96406f, 0 3px 0 #82375f, 0 4px 0 #722f53,
-        0 8px 14px rgba(70,6,44,.6),
-        0 0 22px rgba(255,120,190,.45);
-      transition:text-shadow .4s ease, color .4s ease}
+        0 -1px 0 rgba(255,255,255,.55),
+        1px 1px 0 #a84570,  2px 2px 0 #983c66,  3px 3px 0 #87335b,
+        4px 4px 0 #762a50,  5px 5px 0 #652245,  6px 6px 0 #541a3a,
+        7px 7px 0 #43132e,  8px 8px 0 #330d22,
+        0 15px 28px rgba(38,1,22,.8),
+        0  0 30px rgba(255,120,190,.36);
+      transition:text-shadow .4s ease,filter .4s ease;
+      filter:none}
   .lines p.lit{
-      color:#ffffff;
+      filter:brightness(1.14) saturate(1.06);
       text-shadow:
-        0 1px 0 #c25a96, 0 2px 0 #a84a80, 0 3px 0 #8c3c69, 0 4px 0 #78325a,
-        0 9px 16px rgba(90,8,56,.62),
-        0 0 26px rgba(255,150,210,.6)}
+        0 -1px 0 rgba(255,255,255,.7),
+        1px 1px 0 #bb5480,  2px 2px 0 #aa4a74,  3px 3px 0 #973f67,
+        4px 4px 0 #85345a,  5px 5px 0 #722b4d,  6px 6px 0 #5f2240,
+        7px 7px 0 #4c1933,  8px 8px 0 #3b1227,
+        0 16px 30px rgba(46,2,28,.85),
+        0  0 40px rgba(255,150,210,.66)}
+
+  /* 万一不支持 background-clip:text，退回实色字，避免文字消失 */
+  @supports not ((-webkit-background-clip:text) or (background-clip:text)){
+    .lines p{color:#fffafd;-webkit-text-fill-color:#fffafd}
+    .lines p.lit{color:#ffffff}
+  }
 
   /* ---------- 提示 ---------- */
   #hint{position:absolute;right:40px;bottom:28px;font:13px/1.6 Consolas,monospace;
@@ -343,12 +360,14 @@
   // ============================================================
   const stars = [];
   for (let i = 0; i < 420; i++) {
+    const big = rnd() < 0.05;                 // 5% 亮星带十字光芒
     stars.push({
       x: rnd() * W, y: rnd() * H * 0.96,
-      r: 0.5 + rnd() * 1.6,
-      a: 0.18 + rnd() * 0.8,
+      r: big ? 1.7 + rnd() * 1.1 : 0.5 + rnd() * 1.5,
+      a: big ? 0.72 + rnd() * 0.28 : 0.16 + rnd() * 0.66,
       ph: rnd() * 6.28,
-      tw: 0.4 + rnd() * 2.0
+      tw: big ? 0.3 + rnd() * 0.7 : 0.4 + rnd() * 2.0,
+      big: big
     });
   }
 
@@ -578,7 +597,7 @@
       const ph = k * 1.9;
       const grd = g.createLinearGradient(0, base - 110, 0, base + 170);
       grd.addColorStop(0, "rgba(" + cols[k] + ",0)");
-      grd.addColorStop(0.45, "rgba(" + cols[k] + ",0.022)");
+      grd.addColorStop(0.45, "rgba(" + cols[k] + ",0.040)");
       grd.addColorStop(1, "rgba(" + cols[k] + ",0)");
       g.fillStyle = grd;
       g.beginPath();
@@ -602,6 +621,25 @@
     g.globalAlpha = 0.11;
     g.drawImage(NEBULA, 1060, 520, 1220, 660);
     g.globalAlpha = 1;
+
+    // 银河：一条斜贯画面的淡雾带，给夜空加纵深
+    g.save();
+    g.translate(960, 380);
+    g.rotate(-0.20);
+    const mw = g.createLinearGradient(0, -300, 0, 300);
+    mw.addColorStop(0.00, "rgba(170,160,255,0)");
+    mw.addColorStop(0.38, "rgba(186,178,255,0.030)");
+    mw.addColorStop(0.52, "rgba(255,192,232,0.034)");
+    mw.addColorStop(0.68, "rgba(180,172,255,0.026)");
+    mw.addColorStop(1.00, "rgba(160,150,255,0)");
+    g.fillStyle = mw;
+    g.fillRect(-1300, -300, 2600, 600);
+    // 带内几团更亮的星云
+    g.globalAlpha = 0.13;
+    g.drawImage(NEBULA, -760, -260, 900, 500);
+    g.drawImage(NEBULA, 320, -240, 760, 430);
+    g.globalAlpha = 1;
+    g.restore();
 
     // 远景树影
     g.globalCompositeOperation = "lighter";
@@ -637,12 +675,47 @@
     g.beginPath(); g.arc(0, 0, 1180, 0, 6.3); g.fill();
     g.restore();
 
+    // 地平线雾带：让树"立"在雾里，而不是贴在黑底上
+    const hz = g.createLinearGradient(0, 912, 0, 1040);
+    hz.addColorStop(0.00, "rgba(186,172,236,0)");
+    hz.addColorStop(0.45, "rgba(196,182,242,0.048)");
+    hz.addColorStop(0.78, "rgba(232,196,232,0.030)");
+    hz.addColorStop(1.00, "rgba(255,196,228,0)");
+    g.fillStyle = hz;
+    g.fillRect(0, 912, W, 128);
+
+    // 雪脊：几道很淡的雪堆高光，地面不再是一块平的椭圆
+    for (let i = 0; i < 3; i++) {
+      g.save();
+      g.translate(960, 990 + i * 26);
+      g.scale(1, 0.10 + i * 0.015);
+      const rg = g.createRadialGradient(0, 0, 60, 0, 0, 620 - i * 90);
+      rg.addColorStop(0, "rgba(255,240,252," + (0.055 - i * 0.012) + ")");
+      rg.addColorStop(0.6, "rgba(214,198,255," + (0.030 - i * 0.008) + ")");
+      rg.addColorStop(1, "rgba(180,160,255,0)");
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(0, 0, 620 - i * 90, 0, 6.3); g.fill();
+      g.restore();
+    }
+
+    // 远处人家的灯火：雪地边缘几点孤零零的暖金
+    const LAMPS = [[286, 992, 30], [402, 1006, 22], [1516, 1004, 22], [1642, 990, 30]];
+    for (const L of LAMPS) {
+      const lg2 = g.createRadialGradient(L[0], L[1], 0, L[0], L[1], L[2]);
+      lg2.addColorStop(0, "rgba(255,206,140,0.30)");
+      lg2.addColorStop(0.35, "rgba(255,170,90,0.11)");
+      lg2.addColorStop(1, "rgba(255,150,60,0)");
+      g.fillStyle = lg2;
+      g.beginPath(); g.arc(L[0], L[1], L[2], 0, 6.3); g.fill();
+    }
+
     // 暗角：把视线收回到中间的树，同时让两侧文字更清楚
     g.globalCompositeOperation = "source-over";
-    const vg = g.createRadialGradient(960, 560, 430, 960, 640, 1200);
+    const vg = g.createRadialGradient(960, 540, 450, 960, 620, 1210);
     vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(0.55, "rgba(0,0,0,0.34)");
-    vg.addColorStop(1, "rgba(0,0,0,0.74)");
+    vg.addColorStop(0.52, "rgba(4,1,8,0.30)");
+    vg.addColorStop(0.82, "rgba(2,0,5,0.56)");
+    vg.addColorStop(1, "rgba(1,0,3,0.72)");
     g.fillStyle = vg;
     g.fillRect(0, 0, W, H);
 
@@ -706,6 +779,23 @@
     for (const s of stars) {
       const a = s.a * (0.55 + 0.45 * Math.sin(T * s.tw + s.ph)) * fade;
       if (a <= 0.01) continue;
+      if (s.big) {
+        // 亮星：一点 + 四向光芒
+        const L = 5 + 4 * (0.5 + 0.5 * Math.sin(T * s.tw * 1.3 + s.ph));
+        ctx.globalAlpha = a * 0.5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y);
+        ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L);
+        ctx.stroke();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, 6.3);
+        ctx.fill();
+        continue;
+      }
       ctx.globalAlpha = a;
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
