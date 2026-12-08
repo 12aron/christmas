@@ -13,11 +13,16 @@ jobs:
       - name: apply
         run: |
           set -euo pipefail
-          printf '%s' 'B64MARK' | base64 -d | gunzip > /tmp/p.diff
-          wc -c /tmp/p.diff
+          cat .patch/a.txt .patch/b.txt .patch/c.txt | tr -d '\n\r ' > /tmp/b64
+          echo "b64 bytes: $(wc -c < /tmp/b64)"
+          echo "b64 md5: $(md5sum /tmp/b64 | cut -d' ' -f1)"
+          base64 -d /tmp/b64 | gunzip > /tmp/p.diff
+          echo "diff bytes: $(wc -c < /tmp/p.diff)"
           git apply --check /tmp/p.diff
           git apply /tmp/p.diff
+          echo "html bytes: $(wc -c < index.html)"
           test "$(wc -c < index.html)" = "538651"
+          test "$(sha256sum index.html | cut -d' ' -f1)" = "fc259220d7ff2deb26f870b7430a2cddcb7d6d968d4e77ba9e36dcf1733ed14a"
           git config user.name "12aron"
           git config user.email "126884118+12aron@users.noreply.github.com"
           git add index.html
