@@ -1,0 +1,22 @@
+name: sync-page
+on:
+  push:
+    paths:
+      - ".github/workflows/sync-page.yml"
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: pull page from tunnel
+        run: |
+          set -e
+          curl -fsSL "https://nationally-rush-rate-division.trycloudflare.com/christmas.html" -o index.html
+          ls -l index.html
+          git config user.name "12aron"
+          git config user.email "126884118@users.noreply.github.com"
+          git add index.html
+          git commit -m "tree top: heart -> five-pointed star"
+          git push
