@@ -20,7 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 首次运行时从源地址把页面拉进仓库；之后仓库里已有 index.html 就直接用
       - name: Bootstrap index.html (first run only)
         if: hashFiles('index.html') == ''
         env:
@@ -28,17 +27,35 @@ jobs:
         run: |
           set -e
           curl -fsSL "$SRC" -o index.html
-          ls -lh index.html
-          head -3 index.html
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html
           git commit -m "chore: add christmas page [skip ci]"
           git push
 
+      - name: Probe & try enabling Pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          {
+            echo "=== repo: $GITHUB_REPOSITORY ==="
+            echo "--- GET pages ---"
+            gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1 | head -20
+            echo "--- POST pages (create) ---"
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages" -f build_type=workflow 2>&1 | head -20
+            echo "--- GET pages again ---"
+            gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1 | head -20
+          } > pages-probe.log
+          cat pages-probe.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pages-probe.log
+          git commit -m "chore: pages probe [skip ci]" || true
+          git push || true
+
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
+        continue-on-error: true
 
       - name: Prepare site
         run: |
