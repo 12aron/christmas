@@ -1,0 +1,28 @@
+name: apply-patch2
+on:
+  push:
+    paths:
+      - ".github/workflows/apply-patch2.yml"
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          set -euo pipefail
+          cat .patch/a.txt .patch/b.txt | tr -d '\n\r ' > /tmp/b64
+          echo "b64 bytes: $(wc -c < /tmp/b64) md5: $(md5sum /tmp/b64 | cut -d' ' -f1)"
+          base64 -d /tmp/b64 | gunzip > /tmp/p.diff
+          git apply --check /tmp/p.diff
+          git apply /tmp/p.diff
+          echo "html bytes: $(wc -c < index.html)"
+          test "$(wc -c < index.html)" = "538655"
+          test "$(sha256sum index.html | cut -d' ' -f1)" = "d3f3a7732ab505c7c0be2e5ab0ec6e6b283656caa40ffe429820799c4b9170f6"
+          git config user.name "12aron"
+          git config user.email "126884118+12aron@users.noreply.github.com"
+          git add index.html
+          git commit -m "style: heavier 3D blessing text (8-layer extrusion)"
+          git push
