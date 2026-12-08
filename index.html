@@ -206,7 +206,7 @@
     gather:  3.60,   // 尘埃聚合成树
     ribbon:  7.30,   // 缎带缠绕
     gift:    8.60,   // 礼物盒亮起
-    heart:   9.10,   // 树顶心形
+    heart:   9.10,   // 树顶五角星
     mc:     10.00,   // Merry Christmas
     to:     11.05,
     poem:   11.65
@@ -353,51 +353,65 @@
   }
 
   // ============================================================
-  // 7. 树顶心形（预渲染成贴图）
+  // 7. 树顶五角星（预渲染成贴图）
   // ============================================================
-  const HEART = (function () {
+  const STAR = (function () {
     const S = 460, c = document.createElement("canvas");
     c.width = c.height = S;
     const g = c.getContext("2d");
-    const cx = S / 2, cy = S / 2 + 6, k = 6.2;
+    const cx = S / 2, cy = S / 2 + 4;
+    const RO = 108, RI = RO * 0.44;          // 外接 / 内接半径
 
-    const hp = new Path2D();
-    for (let th = 0; th <= Math.PI * 2 + 0.02; th += 0.05) {
-      const px = 16 * Math.pow(Math.sin(th), 3);
-      const py = -(13 * Math.cos(th) - 5 * Math.cos(2 * th)
-                 - 2 * Math.cos(3 * th) - Math.cos(4 * th));
-      const X = cx + px * k, Y = cy + py * k;
-      if (th === 0) hp.moveTo(X, Y); else hp.lineTo(X, Y);
+    // 10 个顶点：外 108、内 47.5，首点朝正上方
+    const sp = new Path2D();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const r = (i % 2) ? RI : RO;
+      const X = cx + Math.cos(a) * r, Y = cy + Math.sin(a) * r;
+      if (i === 0) sp.moveTo(X, Y); else sp.lineTo(X, Y);
     }
-    hp.closePath();
+    sp.closePath();
 
-    const grd = g.createRadialGradient(cx, cy - 30, 8, cx, cy, 215);
-    grd.addColorStop(0, "rgba(255,246,251,0.96)");
-    grd.addColorStop(0.45, "rgba(255,160,212,0.88)");
-    grd.addColorStop(1, "rgba(255,95,175,0.6)");
+    const grd = g.createRadialGradient(cx, cy - 26, 4, cx, cy, 130);
+    grd.addColorStop(0, "rgba(255,250,253,0.98)");
+    grd.addColorStop(0.4, "rgba(255,178,222,0.92)");
+    grd.addColorStop(1, "rgba(255,105,184,0.72)");
     g.fillStyle = grd;
-    g.fill(hp);
+    g.fill(sp);
 
     // 内部星屑
     g.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 900; i++) {
-      const x = cx + (rnd() - 0.5) * 420;
-      const y = cy + (rnd() - 0.5) * 400;
-      if (!g.isPointInPath(hp, x, y)) continue;
+    for (let i = 0; i < 1200; i++) {
+      const x = cx + (rnd() - 0.5) * 300;
+      const y = cy + (rnd() - 0.5) * 300;
+      if (!g.isPointInPath(sp, x, y)) continue;
       g.globalAlpha = 0.10 + rnd() * 0.55;
       g.fillStyle = "#fff";
       g.beginPath();
-      g.arc(x, y, 0.8 + rnd() * 2.6, 0, 6.3);
+      g.arc(x, y, 0.7 + rnd() * 2.2, 0, 6.3);
       g.fill();
     }
 
-    // 外发光
+    // 五条棱线：从中心向外顶点收一条亮线，星角更硬挺
     g.globalAlpha = 1;
-    g.shadowColor = "rgba(255,90,180,0.85)";
+    g.lineWidth = 1.6;
+    g.strokeStyle = "rgba(255,255,255,0.5)";
+    g.shadowColor = "rgba(255,120,200,0.9)";
+    g.shadowBlur = 12;
+    for (let i = 0; i < 10; i += 2) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.lineTo(cx + Math.cos(a) * RO * 0.94, cy + Math.sin(a) * RO * 0.94);
+      g.stroke();
+    }
+
+    // 外发光
+    g.shadowColor = "rgba(255,90,180,0.9)";
     g.shadowBlur = 34;
-    g.strokeStyle = "rgba(255,190,230,0.7)";
-    g.lineWidth = 3;
-    g.stroke(hp);
+    g.strokeStyle = "rgba(255,200,236,0.85)";
+    g.lineWidth = 2.6;
+    g.stroke(sp);
     return c;
   })();
 
@@ -947,27 +961,29 @@
   }
 
   // ============================================================
-  // 13. 绘制：树顶心形
+  // 13. 绘制：树顶五角星
   // ============================================================
-  function drawHeart(T) {
+  function drawTopStar(T) {
     const p = clamp((T - TL.heart) / 0.85, 0, 1);
     if (p <= 0) return;
     // 回弹
     const back = 1.18 * Math.sin(Math.PI * Math.min(p, 1) * 0.85) * (1 - p) * 0.9;
     const sc = (0.35 + 0.65 * easeOut(p)) + back;
-    const w = 126 * sc;
-    const x = 960, y = 100;
+    const w = 158 * sc;
+    const x = 960, y = 118;
 
     ctx.globalCompositeOperation = "lighter";
     // 光晕
-    const g = ctx.createRadialGradient(x, y, 0, x, y, 108 * sc);
-    g.addColorStop(0, "rgba(255,140,205,0.16)");
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 132 * sc);
+    g.addColorStop(0, "rgba(255,150,210,0.26)");
+    g.addColorStop(0.5, "rgba(255,100,185,0.09)");
     g.addColorStop(1, "rgba(255,60,160,0)");
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, 108 * sc, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 132 * sc, 0, 6.3); ctx.fill();
 
-    ctx.globalAlpha = Math.min(1, p * 1.6);
-    ctx.drawImage(HEART, x - w / 2, y - w / 2, w, w * (HEART.height / HEART.width));
+    const fade = Math.min(1, p * 1.6);
+    ctx.globalAlpha = fade;
+    ctx.drawImage(STAR, x - w / 2, y - w / 2, w, w * (STAR.height / STAR.width));
     ctx.globalAlpha = 1;
   }
 
@@ -986,7 +1002,7 @@
     'tree.form_from(dust)',
     '',
     'await tree.wrap(ribbon)',
-    'tree.top = heart(dust)',
+    'tree.top = star(dust)',
     'write("Merry Christmas")'
   ];
 
@@ -1141,7 +1157,7 @@
     }
 
     drawGift(T, clamp((T - TL.gift) / 0.7, 0, 1));
-    drawHeart(T);
+    drawTopStar(T);
     drawSeed(T, spin);
     drawSnow(T, true);      // 近景雪花压在最前，做前后景层次
   }
