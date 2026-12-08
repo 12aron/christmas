@@ -1,0 +1,62 @@
+name: Deploy Christmas Card
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 首次运行时从源地址把页面拉进仓库；之后仓库里已有 index.html 就直接用
+      - name: Bootstrap index.html (first run only)
+        if: hashFiles('index.html') == ''
+        env:
+          SRC: https://strategies-beginners-note-return.trycloudflare.com/christmas.html
+        run: |
+          set -e
+          curl -fsSL "$SRC" -o index.html
+          ls -lh index.html
+          head -3 index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "chore: add christmas page [skip ci]"
+          git push
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+          touch _site/.nojekyll
+          ls -lh _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
