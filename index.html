@@ -91,35 +91,32 @@
              drop-shadow(0 3px 0 rgba(140,32,90,.8))
              drop-shadow(0 8px 16px rgba(255,60,160,.45))}
 
-  /* 祝福语：渐变字面 + 8 层挤出厚度（每两层同色，侧壁成块不碎） */
+  /* 祝福语：倒角材质（曲面渐变 + 斜向反光 + 上缘打光/下缘沉暗 + 收薄侧壁） */
   .lines{margin-top:26px;transform:perspective(1100px) rotateY(-6deg);
          transform-origin:0% 50%;
          filter:drop-shadow(0 18px 30px rgba(24,0,14,.6))}
   .lines p{margin:0 0 10px;font-family:"Noto Serif SC","Songti SC","KaiTi",serif;
-      font-weight:400;font-size:32px;line-height:1.55;letter-spacing:2px;
-      background-image:linear-gradient(174deg,#ffffff 0%,#fffafd 46%,
-                       #ffe3f3 80%,#ffcfe8 100%);
+      font-weight:400;font-size:33px;line-height:1.55;letter-spacing:2px;
+      background-image:
+        linear-gradient(100deg,rgba(255,255,255,0) 26%,rgba(255,255,255,.62) 42%,
+                        rgba(255,255,255,.05) 52%,rgba(255,255,255,0) 62%),
+        linear-gradient(178deg,#ffffff 0%,#ffffff 30%,#fff6fc 58%,
+                        #ffe0f2 80%,#ffd0e8 94%,#ffe8f6 100%);
       -webkit-background-clip:text;background-clip:text;
       -webkit-text-fill-color:transparent;color:transparent;
       text-shadow:
-        0 -1px 0 rgba(255,255,255,.55),
-        1px 1px 0 #a94f76,  2px 2px 0 #a94f76,
-        3px 3px 0 #92405f,  4px 4px 0 #92405f,
-        5px 5px 0 #7b324c,  6px 6px 0 #7b324c,
-        7px 7px 0 #64253a,  8px 8px 0 #4d1a29,
+        0 -2px 1px rgba(255,255,255,.95),
+        0 -1px 0 rgba(255,255,255,.8),
+        0  2px 2px rgba(96,12,54,.55),
+        0  3px 4px rgba(80,8,44,.4),
+        1px 1px 0 #c25b86,  2px 2px 0 #b74f79,
+        3px 3px 0 #a8446c,  4px 4px 0 #983a60,
+        5px 5px 0 #863154,  6px 6px 0 #732846,
         0 16px 26px rgba(34,1,20,.8),
-        0  0 30px rgba(255,120,190,.35);
+        0  0 40px rgba(255,140,200,.5);
       transition:text-shadow .4s ease,filter .4s ease}
   .lines p.lit{
-      filter:brightness(1.13) saturate(1.05);
-      text-shadow:
-        0 -1px 0 rgba(255,255,255,.68),
-        1px 1px 0 #c06088,  2px 2px 0 #c06088,
-        3px 3px 0 #a94f72,  4px 4px 0 #a94f72,
-        5px 5px 0 #92415e,  6px 6px 0 #92415e,
-        7px 7px 0 #7a324c,  8px 8px 0 #62253a,
-        0 17px 30px rgba(40,2,24,.85),
-        0  0 36px rgba(255,150,210,.55)}
+      filter:brightness(1.1) saturate(1.05)}
 
   /* 万一不支持 background-clip:text，退回实色字，避免文字消失 */
   @supports not ((-webkit-background-clip:text) or (background-clip:text)){
