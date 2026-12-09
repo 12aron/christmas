@@ -1,4 +1,0 @@
-+ git apply /tmp/x.diff
-error: corrupt patch at /tmp/x.diff:297
-538602 index.html
-659d67b399663e057d875644a44735a0e5f20f88b6d85cc21ff3fbab9cd023e7  index.html
