@@ -1,0 +1,18 @@
+name: apply2
+on: push
+permissions:
+  contents: write
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -x
+          cat .patch/p?.txt | base64 -d | gunzip > /tmp/x.diff
+          (git apply /tmp/x.diff && echo APPLIED) 2>&1 | tee log.txt
+          wc -c index.html >> log.txt 2>&1
+          sha256sum index.html >> log.txt 2>&1
+          git -c user.name=a -c user.email=a@b.c add -A
+          git -c user.name=a -c user.email=a@b.c commit -m up || true
+          git push || true
