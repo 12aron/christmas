@@ -1,5 +1,7 @@
 name: apply
-on: workflow_dispatch
+on:
+  push:
+    paths: ['.patch/go.txt']
 permissions:
   contents: write
 jobs:
