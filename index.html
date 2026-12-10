@@ -391,8 +391,11 @@
   // ============================================================
   // 2. 树体几何：分层锥体（每层下摆外扩，形成树裙）
   // ============================================================
-  const TREE = { cx: 960, topY: 182, baseY: 972, maxR: 308, tiers: 6 };
+  const TREE = { cx: 960, topY: 182, baseY: 952, maxR: 308, tiers: 6 };
   const yAt = t => TREE.topY + t * (TREE.baseY - TREE.topY);
+
+  // 树干：上窄下宽，顶端藏在树冠里，底端落在光池上
+  const TRUNK = { cx: 960, top: 880, bot: 1016, wTop: 46, wBot: 53 };
 
   function radiusAt(t) {
     const f = (t * TREE.tiers) % 1;                  // 层内位置
@@ -1125,16 +1128,171 @@
     }
   }
 
+// ============================================================
+  // 12. 绘制：树干
+  //     树干是"离屏贴图"：竖向渐变做上端渐隐，避免在树冠底部露出硬边；
+  //     然后画在粒子与锥体暖光之上，保证树皮的深色不会被加色光糊掉。
   // ============================================================
-  // 12. 绘制：礼物盒
-  // ============================================================
-  function drawGift(T, k) {
+  let TRUNK_IMG = null;
+
+  function buildTrunk() {
+    const { top, bot, wTop, wBot } = TRUNK;
+    const PAD = 26;
+    const W = Math.ceil(wBot + PAD * 2);
+    const H = Math.ceil(bot - top + PAD * 2);
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const q = c.getContext("2d");
+    const cx = W / 2, t = PAD, b = PAD + (bot - top), hh = b - t;
+    const wp = wTop / 2, wb = wBot / 2;
+
+    const path = new Path2D();
+    path.moveTo(cx - wp, t);
+    path.lineTo(cx + wp, t);
+    path.bezierCurveTo(cx + wp + 3, t + hh * 0.42,
+                       cx + wb - 3, t + hh * 0.74,
+                       cx + wb - 1, b - 10);
+    path.quadraticCurveTo(cx + wb + 2, b + 1, cx + wb - 8, b + 1);
+    path.lineTo(cx - wb + 8, b + 1);
+    path.quadraticCurveTo(cx - wb - 2, b + 1, cx - wb + 1, b - 10);
+    path.bezierCurveTo(cx - wb + 3, t + hh * 0.74,
+                       cx - wp - 3, t + hh * 0.42,
+                       cx - wp, t);
+    path.closePath();
+
+    // 横向明暗：左暗、中间偏右一道亮、右缘再压暗
+    let g = q.createLinearGradient(cx - wb, 0, cx + wb, 0);
+    g.addColorStop(0, "#2b1520");
+    g.addColorStop(0.14, "#472536");
+    g.addColorStop(0.40, "#77506a");
+    g.addColorStop(0.55, "#8e6479");
+    g.addColorStop(0.76, "#4e2739");
+    g.addColorStop(1, "#311722");
+    q.fillStyle = g;
+    q.fill(path);
+
+    q.save();
+    q.clip(path);
+
+    // 树皮竖纹
+    for (let i = 0; i < 5; i++) {
+      const x = cx - wb + (i + 0.8) * (wBot / 5.6) + Math.sin(i * 2.1) * 2.4;
+      const dark = i % 2 === 0;
+      q.globalAlpha = dark ? 0.26 : 0.16;
+      q.strokeStyle = dark ? "rgba(26,8,18,0.95)" : "rgba(255,220,240,0.7)";
+      q.lineWidth = dark ? 3.2 : 1.6;
+      q.beginPath();
+      q.moveTo(x, t + 2);
+      q.bezierCurveTo(x + 2, t + hh * 0.4, x - 2, t + hh * 0.74, x + 1, b + 1);
+      q.stroke();
+    }
+
+    // 根部压暗，让树干落地
+    g = q.createLinearGradient(0, b - 30, 0, b + 1);
+    g.addColorStop(0, "rgba(16,4,12,0)");
+    g.addColorStop(1, "rgba(16,4,12,0.62)");
+    q.globalAlpha = 1;
+    q.fillStyle = g;
+    q.fillRect(cx - wBot, b - 30, wBot * 2, 31);
+    q.restore();
+
+    // 右缘一道粉色轮廓光，和树上的光呼应
+    q.globalCompositeOperation = "lighter";
+    q.globalAlpha = 0.42;
+    q.strokeStyle = "rgba(255,168,214,0.75)";
+    q.lineWidth = 1.6;
+    q.beginPath();
+    q.moveTo(cx + wp - 1, t + hh * 0.30);
+    q.bezierCurveTo(cx + wp + 4, t + hh * 0.55,
+                    cx + wb - 8, t + hh * 0.78,
+                    cx + wb - 3, b - 14);
+    q.stroke();
+    q.globalCompositeOperation = "source-over";
+
+    // 根部一点点雪屑，不做亮环（否则像桶底）
+    for (let i = 0; i < 4; i++) {
+      const px = cx + (i - 1.5) * 13 + Math.sin(i * 3.1) * 4;
+      const py = b - 2 - (i % 2) * 3;
+      const rr = 3.4 - (i % 3) * 0.5;
+      const sg = q.createRadialGradient(px, py, 0, px, py, rr);
+      sg.addColorStop(0, "rgba(255,255,255,0.9)");
+      sg.addColorStop(1, "rgba(255,235,250,0)");
+      q.globalAlpha = 0.75;
+      q.fillStyle = sg;
+      q.beginPath(); q.ellipse(px, py, rr, rr * 0.6, 0, 0, 6.3); q.fill();
+    }
+    q.globalAlpha = 1;
+
+    // 上端渐隐：只擦除这张离屏图，不影响主画布
+    // 900 以上完全擦掉、958 以下完全保留 → 树冠底边(952)附近就已经是实的
+    q.globalCompositeOperation = "destination-out";
+    g = q.createLinearGradient(0, t, 0, t + hh);
+    g.addColorStop(0, "rgba(0,0,0,1)");
+    g.addColorStop((900 - top) / (bot - top), "rgba(0,0,0,1)");
+    g.addColorStop((958 - top) / (bot - top), "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    q.fillStyle = g;
+    q.fillRect(0, 0, W, H);
+
+    // 底端也渐隐，让树干化进地面光池，不留硬切口
+    g = q.createLinearGradient(0, b - 20, 0, b + 1);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(0,0,0,0.96)");
+    q.fillStyle = g;
+    q.fillRect(0, b - 20, W, 22);
+
+    q.globalCompositeOperation = "source-over";
+
+    TRUNK_IMG = c;
+    TRUNK_IMG.pad = PAD;
+  }
+
+  function drawTrunk(T) {
+    const k = smooth((T - TL.gather - 0.25) / 1.05);
     if (k <= 0) return;
-    const gx = 960, gy = 1000;              // 盒子底部中心
+    if (!TRUNK_IMG) buildTrunk();
+    const { cx, bot, wBot } = TRUNK;
+    ctx.globalCompositeOperation = "source-over";   // 上一层是加色粒子，这里要正常混合
+
+    // 地上的落影
+    ctx.save();
+    ctx.globalAlpha = k * 0.85;
+    const g = ctx.createRadialGradient(cx, bot - 3, 2, cx, bot - 3, wBot * 1.05);
+    g.addColorStop(0, "rgba(24,5,18,0.5)");
+    g.addColorStop(0.55, "rgba(24,5,18,0.22)");
+    g.addColorStop(1, "rgba(24,5,18,0)");
+    ctx.translate(cx, bot - 3);
+    ctx.scale(1, 0.28);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, wBot * 1.05, 0, 6.3); ctx.fill();
+    ctx.restore();
+
+    ctx.globalAlpha = k;
+    // 树皮外的粉色环境光，让深色树干和周围的光融在一起
+    ctx.globalCompositeOperation = "lighter";
+    let hl = ctx.createRadialGradient(cx, TRUNK.bot - 30, 6, cx, TRUNK.bot - 30, 128);
+    hl.addColorStop(0, "rgba(255,140,200,0.12)");
+    hl.addColorStop(0.6, "rgba(255,90,175,0.05)");
+    hl.addColorStop(1, "rgba(255,60,150,0)");
+    ctx.fillStyle = hl;
+    ctx.beginPath(); ctx.arc(cx, TRUNK.bot - 30, 128, 0, 6.3); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.drawImage(TRUNK_IMG, cx - TRUNK_IMG.width / 2, TRUNK.top - TRUNK_IMG.pad);
+    ctx.globalAlpha = 1;
+  }
+
+  // ============================================================
+  // 13. 绘制：礼物盒
+  // ============================================================
+  function drawGift(T, k, gx, gy, sc) {
+    if (k <= 0) return;
+    gx = gx === undefined ? 960 : gx;       // 盒子底部中心
+    gy = gy === undefined ? 1000 : gy;
+    sc = sc === undefined ? 0.80 : sc;
     ctx.save();
     ctx.globalAlpha = k;
     ctx.translate(gx, gy);
-    ctx.scale(0.80, 0.80);
+    ctx.scale(sc, sc);
 
     // 地面光晕
     ctx.globalCompositeOperation = "lighter";
@@ -1210,7 +1368,7 @@
   }
 
   // ============================================================
-  // 13. 绘制：树顶五角星
+  // 14. 绘制：树顶五角星
   // ============================================================
   function drawTopStar(T) {
     const p = clamp((T - TL.heart) / 0.85, 0, 1);
@@ -1472,6 +1630,7 @@
     drawParticles(T, spin);
     drawConeGlow(T);
     drawDust(T);
+    drawTrunk(T);   // 树干压在粒子与暖光之上，缎带之前
 
     if (rp > 0) {
       rib = makeRibbon(rp, spin);
@@ -1487,7 +1646,9 @@
       }
     }
 
-    drawGift(T, clamp((T - TL.gift) / 0.7, 0, 1));
+    const gk = clamp((T - TL.gift) / 0.7, 0, 1);
+    drawGift(T, gk, 1098, 1008, 0.72);          // 右侧大礼盒
+    drawGift(T, clamp((T - TL.gift - 0.14) / 0.7, 0, 1), 822, 1004, 0.55);  // 左侧小礼盒
     drawTopStar(T);
     drawSeed(T, spin);
     drawSnow(T, true);      // 近景雪花压在最前，做前后景层次
