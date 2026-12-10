@@ -1,0 +1,19 @@
+name: apply4
+on: push
+permissions:
+  contents: write
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat .patch3/b?.txt | base64 -d | gunzip > /tmp/x.diff
+          git apply --recount /tmp/x.diff
+          wc -c index.html
+          sha256sum index.html
+          test "$(sha256sum index.html | cut -d' ' -f1)" = "dfff3fd4d90c3f24c6f495b964ce8c0a1a780815c1872101c9704276e1088f18"
+          git rm -r -q -f --ignore-unmatch .patch3 .github/workflows/apply4.yml
+          git add -A
+          git -c user.name=12aron -c user.email=126884118+12aron@users.noreply.github.com commit -m "feat: add tree trunk, gifts flank the trunk"
+          git push
