@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - '.github/workflows/publish-foryou.yml'
+  schedule:
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -17,12 +19,15 @@ jobs:
       - name: Download page
         run: |
           mkdir -p for-you
-          curl -fL "https://aka.doubaocdn.com/s/6YLRJAv9eV" -o for-you/index.html
-          ls -l for-you/index.html
+          date -u > deploy-log.txt
+          curl -fsSL -A "Mozilla/5.0" "https://aka.doubaocdn.com/s/6YLRJAv9eV" -o for-you/index.html
+          code=$?
+          echo "curl_exit=$code size=$(wc -c < for-you/index.html 2>/dev/null || echo 0)" >> deploy-log.txt
+          head -c 200 for-you/index.html >> deploy-log.txt || true
       - name: Commit page
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add for-you/index.html
+          git add -A
           git commit -m "Add For You galaxy page" || echo "nothing to commit"
           git push origin HEAD:main
